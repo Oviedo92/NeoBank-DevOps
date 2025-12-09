@@ -1,0 +1,28 @@
+# --- Secretos y Seguridad (VITAL) ---
+.env
+
+# --- Dependencias y Temporales ---
+node_modules/
+__pycache__/
+venv/
+*.log
+
+# --- Archivos de Sistema y Editor ---
+.DS_Store
+.vscode/
+.idea/
+*.save
+*.save.*
+
+# --- Go (Golang) ---
+# Ignoramos el binario compilado (generalmente se llama 'main')
+/src/transaction-service/main
+
+# --- Infraestructura ---
+# Datos de LocalStack
+localstack_data/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.backup

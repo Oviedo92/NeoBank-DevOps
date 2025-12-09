@@ -1,0 +1,103 @@
+version: '3.8'
+
+services:
+  # ---------------------------------------------
+  # ☁️ CAPA 1: INFRAESTRUCTURA (La Nube Falsa)
+  # ---------------------------------------------
+  localstack:
+    image: localstack/localstack
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=s3,sqs
+      - DEBUG=1
+      - AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+    volumes:
+      - "./localstack_data:/var/lib/localstack"
+
+  # ---------------------------------------------
+  # 🗄️ CAPA 2: BASES DE DATOS
+  # ---------------------------------------------
+  redis-db:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+
+  postgres-db:
+    image: postgres:13-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5432:5432"
+
+  # ---------------------------------------------
+  # 🚀 CAPA 3: MICROSERVICIOS
+  # ---------------------------------------------
+
+  # 1. Frontend
+  frontend:
+    build: ./src/frontend-web
+    ports:
+      - "8090:80"
+    depends_on:
+      - auth-service
+
+  # 2. Auth Service
+  auth-service:
+    build: ./src/auth-service
+    ports:
+      - "5001:5000"
+    depends_on:
+      - postgres-db
+    environment:
+      - DB_HOST=postgres-db
+      - DB_NAME=${DB_NAME}
+      - DB_USER=${DB_USER}
+      - DB_PASS=${DB_PASS}
+
+  # 3. Wallet Service
+  wallet-service:
+    build: ./src/wallet-service
+    ports:
+      - "3000:3000"
+
+  # 4. User Service
+  user-service:
+    build: ./src/user-service
+    ports:
+      - "3001:3001"
+
+  # 5. Transaction Service
+  transaction-service:
+    build: ./src/transaction-service
+    ports:
+      - "8080:8080"
+
+  # 6. Fraud Service
+  fraud-service:
+    build: ./src/fraud-service
+    ports:
+      - "5002:5000"
+
+  # 7. Notification Service
+  notification-service:
+    build: ./src/notification-service
+    environment:
+      - AWS_ENDPOINT=http://localstack:4566
+      - AWS_REGION=${AWS_DEFAULT_REGION}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+    depends_on:
+      - localstack
+
+  # 8. Analytics Service
+  analytics-service:
+    build: ./src/analytics-service
+    ports:
+      - "5003:5000"
+    depends_on:
+      - redis-db

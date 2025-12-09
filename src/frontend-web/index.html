@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeoBank Command Center</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-white min-h-screen p-8">
+
+    <div class="max-w-6xl mx-auto mb-10 flex items-center justify-between">
+        <div>
+            <h1 class="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600">
+                NeoBank Dashboard
+            </h1>
+            <p class="text-gray-400">Panel de Control de Microservicios</p>
+        </div>
+        <div class="text-right">
+            <button onclick="cargarTodo()" class="bg-blue-600 hover:bg-blue-500 px-6 py-2 rounded-full font-bold transition">
+                🔄 Refrescar Todo
+            </button>
+        </div>
+    </div>
+
+    <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+        <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 hover:border-purple-500 transition">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold text-purple-400">🔐 Auth Service</h2>
+                <span class="bg-slate-700 text-xs px-2 py-1 rounded">Puerto 5001</span>
+            </div>
+            <div id="auth-status" class="text-gray-400 text-sm">Esperando conexión...</div>
+        </div>
+
+        <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 hover:border-blue-500 transition">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold text-blue-400">👤 User Profile</h2>
+                <span class="bg-slate-700 text-xs px-2 py-1 rounded">Puerto 3001</span>
+            </div>
+            <div id="user-data" class="text-gray-400 text-sm">Esperando conexión...</div>
+        </div>
+
+        <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 hover:border-green-500 transition">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold text-green-400">💰 Wallet API</h2>
+                <span class="bg-slate-700 text-xs px-2 py-1 rounded">Puerto 3000</span>
+            </div>
+            <div id="wallet-data" class="text-3xl font-bold text-white">---</div>
+            <p class="text-xs text-gray-500 mt-2">Saldo disponible</p>
+        </div>
+
+        <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 hover:border-red-500 transition">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold text-red-400">🛡️ Fraud AI</h2>
+                <span class="bg-slate-700 text-xs px-2 py-1 rounded">Puerto 5002</span>
+            </div>
+            <div id="fraud-data" class="text-gray-400 text-sm">Analizando riesgo...</div>
+        </div>
+
+        <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 hover:border-yellow-500 transition">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold text-yellow-400">📊 Analytics (Redis)</h2>
+                <span class="bg-slate-700 text-xs px-2 py-1 rounded">Puerto 5003</span>
+            </div>
+            <div id="analytics-data" class="text-gray-400 text-sm">Cargando visitas...</div>
+        </div>
+
+        <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 hover:border-cyan-500 transition">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold text-cyan-400">⚡ Go Transactions</h2>
+                <span class="bg-slate-700 text-xs px-2 py-1 rounded">Puerto 8080</span>
+            </div>
+            <button onclick="hacerTransferencia()" class="w-full bg-slate-700 hover:bg-cyan-900 text-cyan-200 py-2 rounded text-sm mb-2">
+                Simular Transferencia
+            </button>
+            <div id="tx-data" class="text-xs text-gray-400">Listo para operar</div>
+        </div>
+
+    </div>
+
+    <script>
+        // Función genérica para llamar APIs
+        async function fetchData(url, elementId, formatFunc) {
+            const el = document.getElementById(elementId);
+            el.innerHTML = '<span class="animate-pulse">Cargando...</span>';
+            try {
+                const res = await fetch(url);
+                const data = await res.json();
+                el.innerHTML = formatFunc(data);
+                el.className = "text-white font-medium";
+            } catch (e) {
+                el.innerHTML = `<span class="text-red-500 text-xs">Error de conexión (CORS o Down)</span>`;
+                console.error(e);
+            }
+        }
+
+        function cargarTodo() {
+            // 1. Auth (Python + Postgres)
+            fetchData('http://192.168.0.24:5001/login', 'auth-status', d => 
+                `Usuario: ${d.user} <br> Rol: ${d.role} <br> <span class="text-green-400 text-xs">DB Status: OK</span>`
+            );
+
+            // 2. User (Node.js)
+            fetchData('http://192.168.0.24:3001/perfil', 'user-data', d => 
+                `${d.nombre} <br> Nivel: <span class="text-yellow-400">${d.nivel}</span>`
+            );
+
+            // 3. Wallet (Node.js)
+            fetchData('http://192.168.0.24:3000/', 'wallet-data', d => 
+                `$ ${d.saldo.toLocaleString()}`
+            );
+
+            // 4. Fraud (Python)
+            fetchData('http://192.168.0.24:5002/analizar', 'fraud-data', d => 
+                `Riesgo Detectado: <span class="${d.riesgo === 'Alto' ? 'text-red-500' : 'text-green-400'} font-bold">${d.riesgo}</span> <br> Motor: ${d.motor_ia}`
+            );
+
+            // 5. Analytics (Python + Redis)
+            fetchData('http://192.168.0.24:5003/stats', 'analytics-data', d => 
+                `Visitas Totales: <span class="text-4xl block mt-2 text-yellow-500">${d.visitas_totales || d.error}</span>`
+            );
+        }
+
+        async function hacerTransferencia() {
+            const el = document.getElementById('tx-data');
+            el.innerText = "Procesando en Go...";
+            try {
+                const res = await fetch('http://192.168.0.24:8080/transferir');
+                // Go a veces devuelve texto plano o JSON mal formado en este ejemplo simple, 
+                // pero intentaremos leerlo
+                const text = await res.text(); 
+                el.innerHTML = `<span class="text-cyan-400">${text}</span>`;
+            } catch (e) {
+                el.innerHTML = "Error en TX";
+            }
+        }
+
+        // Cargar al iniciar
+        cargarTodo();
+    </script>
+</body>
+</html>

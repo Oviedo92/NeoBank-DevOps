@@ -1,0 +1,42 @@
+
+
+name: NeoBank CI/CD
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # ¡Agregamos todos tus servicios aquí!
+        service: [
+          auth-service,
+          frontend-web,
+          wallet-service,
+          user-service,
+          transaction-service,
+          fraud-service,
+          analytics-service,
+          notification-service
+        ]
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Login en DockerHub
+      uses: docker/login-action@v2
+      with:
+        username: ${{ secrets.DOCKER_USER }}
+        password: ${{ secrets.DOCKER_PASS }}
+
+    - name: Construir y Subir ${{ matrix.service }}
+      run: |
+        # Entramos a la carpeta especifica
+        cd src/${{ matrix.service }}
+        # Construimos la imagen usando tu usuario de DockerHub
+        docker build -t ${{ secrets.DOCKER_USER }}/${{ matrix.service }}:latest .
+        # La subimos a la nube
+        docker push ${{ secrets.DOCKER_USER }}/${{ matrix.service }}:latest
